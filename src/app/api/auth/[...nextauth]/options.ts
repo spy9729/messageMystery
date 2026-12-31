@@ -1,3 +1,4 @@
+import { signInSchema } from "@/schemas/signInSchema";
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
@@ -10,60 +11,51 @@ export const authOptions: NextAuthOptions = {
       id: "credentials",
       name: "credentials",
       credentials: {
-        email: { label: "Email", type: "text" },
+        identifier: { label: "Email or username", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials: any): Promise<any> {
-        await dbConnect();
+      async authorize(credentials) {
+        const parsed = signInSchema.safeParse(credentials);
+        if (!parsed.success) return null;
+        const { identifier, password } = parsed.data;
         try {
-          const user = await UserModel.findOne({
-            $or: [
-              { email: credentials.identifier },
-              { username: credentials.identifier },
-            ],
-          });
-
-          if (!user) {
-            throw new Error("No user found with these credentials");
-          }
-
-          if (!user.isVerified) {
-            throw new Error("Please verify your account first");
-          }
-          const isPasswordCorrect = await bcrypt.compare(
-            credentials.password,
-            user.password,
+          await dbConnect();
+          const user = await UserModel.findOne(
+            identifier.includes("@")
+              ? { email: identifier }
+              : { username: identifier },
           );
-
-          if (isPasswordCorrect) {
-            return user;
-          } else {
-            throw new Error("Incorrect password");
-          }
-        } catch (err: any) {
-          throw new Error(err);
+          if (!user || !(await bcrypt.compare(password, user.password)))
+            return null;
+          return {
+            id: String(user._id),
+            username: user.username,
+            email: user.email,
+            isVerified: user.isVerified,
+          };
+        } catch {
+          throw new Error("ServiceUnavailable");
         }
       },
     }),
   ],
   callbacks: {
-    async session({ session, token }) {
-      if (token) {
-        session.user._id = token._id || "";
-        session.user.isVerified = token.isVerified;
-        session.user.isAcceptingMEssages = token.isAcceptingMEssages;
-        session.user.username = token.username;
-      }
-      return session;
+    async signIn({ user }) {
+      return user.isVerified === true;
     },
     async jwt({ token, user }) {
       if (user) {
-        token._id = user._id?.toString();
-        token.isverified = user.isVerified;
-        token.isAcceptingMessages = user.isAcceptingMEssages;
+        token._id = user.id;
         token.username = user.username;
+        token.isVerified = user.isVerified;
       }
       return token;
+    },
+    async session({ session, token }) {
+      session.user._id = token._id ?? "";
+      session.user.username = token.username;
+      session.user.isVerified = token.isVerified;
+      return session;
     },
   },
   pages: {

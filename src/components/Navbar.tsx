@@ -3,7 +3,7 @@
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { User } from "next-auth";
-import { Button } from "@react-email/components";
+import { Button } from "@/components/ui/button";
 
 const Navbar = () => {
   const { data: session } = useSession();
@@ -11,34 +11,37 @@ const Navbar = () => {
   const user = session?.user as User | undefined;
 
   return (
-    <nav className="bg-slate-900 text-white border-b border-slate-800 px-6 py-4">
-      <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-        <Link href="/" className="text-2xl font-bold tracking-tight">
-          Mystery<span className="text-violet-400">Message</span>
+    <nav className="border-b bg-white/90 px-4 py-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+        <Link href="/" className="text-xl font-bold tracking-tight">
+          Mystery<span className="text-primary">Message</span>
         </Link>
 
+        <Link
+          href="/find"
+          className="ml-auto text-sm font-semibold text-primary hover:underline"
+        >
+          Find a profile
+        </Link>
         {session ? (
           <div className="flex items-center gap-5">
-            <span className="text-sm text-slate-300">
+            <span className="text-sm text-muted-foreground">
               Welcome,{" "}
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-foreground">
                 {user?.username || user?.email}
               </span>
             </span>
 
             <Button
-              onClick={() => signOut()}
-              className="px-5 py-2 text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors cursor-pointer"
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="px-4"
             >
-              Logout
+              Sign out
             </Button>
           </div>
         ) : (
-          <Link
-            href="/sign-in"
-            className="px-6 py-2 text-sm font-medium rounded-lg bg-violet-600 hover:bg-violet-500 transition-colors"
-          >
-            Login
+          <Link href="/sign-in" className="action text-sm">
+            Sign in
           </Link>
         )}
       </div>

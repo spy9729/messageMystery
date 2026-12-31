@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Carousel,
@@ -21,7 +22,7 @@ const messages = [
 
 const Page = () => {
   return (
-    <main className="flex min-h-[85vh] flex-col items-center justify-center bg-linear-to-b from-background to-muted/50 px-6 py-16">
+    <main className="flex min-h-[85vh] flex-col items-center justify-center px-6 py-16">
       {/* Hero Section */}
       <section className="mb-12 max-w-3xl space-y-5 text-center">
         <span className="inline-block rounded-full border bg-muted px-4 py-1.5 text-sm text-muted-foreground">
@@ -29,14 +30,14 @@ const Page = () => {
         </span>
 
         <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-6xl">
-          Dive into the mystery world of{" "}
+          Your inbox for{" "}
           <span className="text-primary">anonymous conversations</span>
         </h1>
 
         <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-          Explore Mystery Message, where your identity remains a secret and
-          every conversation begins with curiosity.
+          Share your link. Friends can send you a message without sharing their name.
         </p>
+        <Link href="/sign-up" className="action">Create my inbox</Link>
       </section>
 
       <Carousel
@@ -50,7 +51,7 @@ const Page = () => {
         opts={{
           loop: true,
         }}
-        className="w-full max-w-[260px] sm:max-w-md"
+        className="w-full max-w-[min(260px,65vw)] sm:max-w-md"
       >
         <CarouselContent>
           {messages.map((message, index) => (
