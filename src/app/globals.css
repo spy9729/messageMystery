@@ -177,3 +177,40 @@ body {
 
 button:enabled { cursor: pointer; }
 form button[type="submit"], form input { min-height: 2.75rem; }
+
+body:has(> .home) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+@media (max-height: 720px) {
+  .home > section > span,
+  .home > p {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .home {
+    padding-block: .5rem;
+    gap: .5rem;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 600px) {
+  .home {
+    flex-direction: row;
+    padding-inline: 4rem;
+    gap: 3.5rem;
+  }
+
+  .home > section,
+  .home > [data-slot="carousel"] {
+    width: 50%;
+    min-width: 0;
+  }
+  .home h1 {
+    font-size: 1.65rem;
+  }
+}

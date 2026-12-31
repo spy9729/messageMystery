@@ -9,7 +9,6 @@ import { ApiResponse } from "@/types/ApiResponse";
 import { User } from "next-auth";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@base-ui/react";
-import { Separator } from "@/components/ui/separator";
 import { Loader2, RefreshCcw, Copy } from "lucide-react";
 import MessageCard from "@/components/MessageCard";
 
@@ -155,57 +154,20 @@ const Page = () => {
   };
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
-          @{username}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Manage your profile and anonymous messages.
-        </p>
-      </div>
-
-      <div className="panel">
-        <h2 className="text-lg font-semibold">Your public profile</h2>
-
-        <p className="mt-1 text-sm text-muted-foreground">
-          Share this link to receive anonymous messages.
-        </p>
-
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <input
-            aria-label="Public profile link"
-            type="text"
-            value={profileUrl}
-            readOnly
-            className="min-w-0 flex-1 rounded-lg border bg-muted/50 px-4 py-2.5 text-sm outline-none"
-          />
-
-          <Button
-            onClick={copyToClipboard}
-            disabled={!profileUrl}
-            className="gap-2 py-6"
-          >
-            <Copy className="h-4 w-4" />
-            Copy link
+    <main className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 md:py-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
+            @{username}
+          </h1>
+          <Button onClick={copyToClipboard} disabled={!profileUrl}>
+            <Copy className="size-4" />
+            Copy profile link
           </Button>
         </div>
-      </div>
 
-      <div className="mt-5 flex items-center justify-between gap-4 panel">
-        <div>
-          <h2 className="font-semibold">Accept messages</h2>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Allow others to send you anonymous messages.
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="text-sm font-medium text-muted-foreground">
-            {acceptMessages ? "On" : "Off"}
-          </span>
-
+        <div className="flex items-center gap-3 text-sm font-medium max-sm:w-full max-sm:justify-between">
+          <span>Accept messages</span>
           <Switch.Root
             checked={acceptMessages}
             onCheckedChange={handleSwitchChange}
@@ -218,16 +180,14 @@ const Page = () => {
         </div>
       </div>
 
-      <Separator className="my-8" />
-
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">
+          <h2 className="text-xl font-semibold tracking-tight">
             Your messages
           </h2>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            {messages.length} received messages
+            {messages.length} received
           </p>
         </div>
 
