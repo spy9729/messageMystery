@@ -8,9 +8,8 @@ const UsernameQuerySchema = z.object({
 });
 
 export async function GET(request: Request) {
-  await dbConnect();
-
   try {
+    await dbConnect();
     const { searchParams } = new URL(request.url);
     const queryParam = {
       username: searchParams.get("username"),
@@ -27,7 +26,7 @@ export async function GET(request: Request) {
           message:
             usernameErrors.length > 0
               ? usernameErrors.join(", ")
-              : "Invalid quer parameters",
+              : "Invalid query parameters",
         },
         { status: 400 },
       );
@@ -35,15 +34,19 @@ export async function GET(request: Request) {
 
     const { username } = result.data;
 
-    const existingVerifiedUser = await UserModel.findOne({
-      username,
-      isVerified: true,
-    });
-    if (existingVerifiedUser) {
+    const existingUser = await UserModel.findOne(
+      {
+        username,
+      },
+      "isVerified",
+    );
+    if (existingUser) {
       return Response.json(
         {
           success: false,
-          message: "Username is already taken!",
+          message: existingUser.isVerified
+            ? "Username is already taken!"
+            : "Pending verification. Retry with the same email or choose another name.",
         },
         { status: 400 },
       );
@@ -56,8 +59,7 @@ export async function GET(request: Request) {
       },
       { status: 200 },
     );
-  } catch (error) {
-    console.error("Error checking username", error);
+  } catch {
     return Response.json(
       { success: false, message: "Error checking username" },
       { status: 500 },

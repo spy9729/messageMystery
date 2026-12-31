@@ -42,7 +42,7 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
       });
 
       onMessageDelete(String(message._id));
-    } catch (error) {
+    } catch {
       toast.add({
         title: "Failed to delete message",
       });
@@ -101,7 +101,7 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
       </CardHeader>
 
       <CardContent>
-        <p className="break-words text-sm leading-relaxed text-gray-700">
+        <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-gray-700">
           {message.content}
         </p>
       </CardContent>

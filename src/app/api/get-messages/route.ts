@@ -1,49 +1,20 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/options";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/models/User.model";
-import { User } from "next-auth";
-import mongoose from "mongoose";
-
-export async function GET(request: Request) {
-  await dbConnect();
-
-  const session = await getServerSession(authOptions);
-  const user: User = session?.user as User;
-
-  if (!session || !user) {
-    return Response.json(
-      { success: false, message: "Not autheticated" },
-      { status: 401 },
-    );
-  }
-
-  const userId = new mongoose.Types.ObjectId(user._id);
-
-  try {
-    const user = await UserModel.aggregate([
-      { $match: { id: userId } },
-      { $unwind: "$messages" },
-      { $sort: { "messages.createdAt": -1 } },
-      { $group: { _id: "$_id", messages: { $push: "$messages" } } },
-    ]);
-
-    if (!user || user.length === 0) {
-      return Response.json(
-        { success: false, message: "User not found" },
-        { status: 401 },
-      );
-    }
-
-    return Response.json(
-      { success: true, messages: user[0].messages },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error(error);
-    return Response.json(
-      { success: false, message: "Unexpected error" },
-      { status: 500 },
-    );
-  }
+import { fail, handle } from "@/lib/api";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../auth/[...nextauth]/options";
+export function GET() {
+  return handle(async () => {
+    const _id = (await getServerSession(authOptions))?.user?._id;
+    if (!_id) return fail("Sign in required", 401);
+    await dbConnect();
+    const user = await UserModel.findById(_id, "messages").lean();
+    if (!user) return fail("Account not found", 404);
+    return Response.json({
+      success: true,
+      messages: user.messages.sort(
+        (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+      ),
+    });
+  });
 }

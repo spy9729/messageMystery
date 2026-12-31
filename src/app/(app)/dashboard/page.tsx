@@ -4,9 +4,6 @@ import type { Message } from "@/models/User.model";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "next-auth/react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { acceptMessageSchema } from "@/schemas/acceptMessageSchema";
 import axios, { AxiosError } from "axios";
 import { ApiResponse } from "@/types/ApiResponse";
 import { User } from "next-auth";
@@ -20,7 +17,7 @@ const Page = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSwitchLoading, setIsSwitchLoading] = useState(false);
-  const [baseUrl, setBaseUrl] = useState("");
+  const baseUrl = typeof window === "undefined" ? "" : window.location.origin;
 
   const handleDeleteMessage = (messageId: string) => {
     setMessages((prevMessages) =>
@@ -30,24 +27,14 @@ const Page = () => {
 
   const { data: session, status } = useSession();
 
-  const form = useForm({
-    resolver: zodResolver(acceptMessageSchema),
-    defaultValues: {
-      acceptMessages: false,
-    },
-  });
-
-  const { watch, setValue } = form;
-
-  const acceptMessages = watch("acceptMessages");
-
+  const [acceptMessages, setAcceptMessages] = useState(false);
   const fetchAcceptMessage = useCallback(async () => {
     setIsSwitchLoading(true);
 
     try {
       const response = await axios.get<ApiResponse>("/api/accept-messages");
 
-      setValue("acceptMessages", response.data.isAcceptingMessages ?? false);
+      setAcceptMessages(response.data.isAcceptingMessages ?? false);
     } catch (error) {
       const axiosError = error as AxiosError<ApiResponse>;
 
@@ -61,7 +48,7 @@ const Page = () => {
     } finally {
       setIsSwitchLoading(false);
     }
-  }, [setValue]);
+  }, []);
 
   const fetchMessages = useCallback(async (refresh: boolean = false) => {
     setIsLoading(true);
@@ -92,15 +79,14 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
-    setBaseUrl(window.location.origin);
-  }, []);
+    if (!session?.user._id) return;
 
-  useEffect(() => {
-    if (!session?.user) return;
-
-    fetchMessages();
-    fetchAcceptMessage();
-  }, [session, fetchMessages, fetchAcceptMessage]);
+    const frame = requestAnimationFrame(() => {
+      void fetchMessages();
+      void fetchAcceptMessage();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [session?.user._id, fetchMessages, fetchAcceptMessage]);
 
   const handleSwitchChange = async (checked: boolean) => {
     setIsSwitchLoading(true);
@@ -110,7 +96,7 @@ const Page = () => {
         acceptMessages: checked,
       });
 
-      setValue("acceptMessages", checked);
+      setAcceptMessages(checked);
 
       toast.add({
         title: response.data.message,
@@ -172,15 +158,15 @@ const Page = () => {
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
-          User Dashboard
+          @{username}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Manage your profile and anonymous messages.
         </p>
       </div>
 
-      <div className="rounded-xl border bg-card p-5 shadow-sm md:p-6">
-        <h2 className="text-lg font-semibold">Your unique link</h2>
+      <div className="panel">
+        <h2 className="text-lg font-semibold">Your public profile</h2>
 
         <p className="mt-1 text-sm text-muted-foreground">
           Share this link to receive anonymous messages.
@@ -188,6 +174,7 @@ const Page = () => {
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <input
+            aria-label="Public profile link"
             type="text"
             value={profileUrl}
             readOnly
@@ -200,14 +187,14 @@ const Page = () => {
             className="gap-2 py-6"
           >
             <Copy className="h-4 w-4" />
-            Copy Link
+            Copy link
           </Button>
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-between gap-4 rounded-xl border bg-card p-5 shadow-sm md:p-6">
+      <div className="mt-5 flex items-center justify-between gap-4 panel">
         <div>
-          <h2 className="font-semibold">Accept Messages</h2>
+          <h2 className="font-semibold">Accept messages</h2>
 
           <p className="mt-1 text-sm text-muted-foreground">
             Allow others to send you anonymous messages.
@@ -236,7 +223,7 @@ const Page = () => {
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">
-            Your Messages
+            Your messages
           </h2>
 
           <p className="mt-1 text-sm text-muted-foreground">

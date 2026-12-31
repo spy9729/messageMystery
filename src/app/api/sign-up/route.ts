@@ -1,12 +1,22 @@
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/models/User.model";
+import { signUpSchema } from "@/schemas/signUpSchema";
+import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { sendVerificationEmail } from "@/lib/sendVerificationEmail";
 
 export async function POST(request: Request) {
   try {
+    const input = signUpSchema.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!input.success)
+      return Response.json(
+        { success: false, message: input.error.issues[0].message },
+        { status: 400 },
+      );
+    const { username, email, password } = input.data;
     await dbConnect();
-    const { username, email, password } = await request.json();
 
     const existingUserVerifiedByUsername = await UserModel.findOne({
       username,
@@ -16,13 +26,13 @@ export async function POST(request: Request) {
     if (existingUserVerifiedByUsername) {
       return Response.json(
         { success: false, message: "Username is already taken" },
-        { status: 400 },
+        { status: 409 },
       );
     }
 
     const existingUserByEmail = await UserModel.findOne({ email });
 
-    const verifyCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verifyCode = String(randomInt(100000, 1000000));
 
     if (existingUserByEmail) {
       if (existingUserByEmail.isVerified) {
@@ -31,15 +41,24 @@ export async function POST(request: Request) {
             success: false,
             message: "User already exists with this email",
           },
-          { status: 400 },
+          { status: 409 },
         );
       } else {
         const hashedPassword = await bcrypt.hash(password, 10);
-        existingUserByEmail.password = hashedPassword;
-        existingUserByEmail.verifyCode = verifyCode;
-        existingUserByEmail.verifyCodeExpiry = new Date(Date.now() + 3600000);
-
-        await existingUserByEmail.save();
+        const result = await UserModel.updateOne(
+          { _id: existingUserByEmail._id, isVerified: false },
+          {
+            username,
+            password: hashedPassword,
+            verifyCode,
+            verifyCodeExpiry: new Date(Date.now() + 3600000),
+          },
+        );
+        if (!result.matchedCount)
+          return Response.json(
+            { success: false, message: "Account already verified" },
+            { status: 409 },
+          );
       }
     } else {
       const hashedPassword = await bcrypt.hash(password, 10);
@@ -72,18 +91,22 @@ export async function POST(request: Request) {
           success: false,
           message: emailResponse.message,
         },
-        { status: 500 },
+        { status: 502 },
       );
     }
     return Response.json(
       {
         success: true,
-        message: "Username registered successfuly, Please verify your email",
+        message: "Account created. Please verify your email.",
       },
       { status: 201 },
     );
   } catch (error) {
-    console.error("Error registering user", error);
+    if (error instanceof Object && "code" in error && error.code === 11000)
+      return Response.json(
+        { success: false, message: "Username or email already registered" },
+        { status: 409 },
+      );
     return Response.json(
       {
         success: false,
