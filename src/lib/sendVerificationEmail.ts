@@ -1,4 +1,4 @@
-import { resend } from "./resend";
+import { getResend } from "./resend";
 import VerificationEmail from "../../emails/VerificationEmail";
 import { ApiResponse } from "@/types/ApiResponse";
 
@@ -8,15 +8,15 @@ export async function sendVerificationEmail(
   verifycode: string,
 ): Promise<ApiResponse> {
   try {
-    await resend.emails.send({
-      from: "onboarding@resend.dev",
+    const { error } = await getResend().emails.send({
+      from: process.env.RESEND_FROM || "onboarding@resend.dev",
       to: email,
       subject: "Verification code for Mystery Message",
       react: VerificationEmail({ username, otp: verifycode }),
     });
-    return { success: true, message: "Verification email send successfully" };
-  } catch (emailError) {
-    console.log("Error sending verification email!", emailError);
+    if (error) throw error;
+    return { success: true, message: "Verification email sent successfully" };
+  } catch {
     return { success: false, message: "Failed to send verification email" };
   }
 }

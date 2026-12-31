@@ -6,7 +6,7 @@ const requestSchema = z.object({
 });
 
 const suggestionsSchema = z.object({
-  suggestions: z.array(z.string().trim().min(1).max(180)).length(3),
+  suggestions: z.array(z.string().trim().min(10).max(180)).length(3),
 });
 
 export async function POST(req: Request) {
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
         {
           role: "system",
           content:
-            "Create a list of three open-ended and engaging questions formatted as a single string. Each question should be separated by '||'. These questions are for an anonymous social media platform like Whisper, and should be suitable for a diverse audience. Avoid personal or sensitive topics, focusing instead on universal themes that enocourage friendly interaction. For example, you might ask about hobbies, favorite books or movies, travel experiences, or hypothetical scenarios. Ensure the questions are thought-provoking and invite users to share their opinions or experiences.",
+            "Create a list of three open-ended and engaging questions in the suggestions array, each 10 to 180 characters. These questions are for an anonymous social media platform like Whisper, and should be suitable for a diverse audience. Avoid personal or sensitive topics, focusing instead on universal themes that enocourage friendly interaction. For example, you might ask about hobbies, favorite books or movies, travel experiences, or hypothetical scenarios. Ensure the questions are thought-provoking and invite users to share their opinions or experiences.",
         },
         {
           role: "user",
@@ -79,8 +79,7 @@ export async function POST(req: Request) {
       success: true,
       suggestions: suggestions.suggestions,
     });
-  } catch (error) {
-    console.error("Failed to generate message suggestions", error);
+  } catch {
     return Response.json(
       { success: false, message: "Could not generate message suggestions" },
       { status: 502 },

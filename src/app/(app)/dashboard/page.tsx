@@ -4,9 +4,6 @@ import type { Message } from "@/models/User.model";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "next-auth/react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { acceptMessageSchema } from "@/schemas/acceptMessageSchema";
 import axios, { AxiosError } from "axios";
 import { ApiResponse } from "@/types/ApiResponse";
 import { User } from "next-auth";
@@ -20,7 +17,7 @@ const Page = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSwitchLoading, setIsSwitchLoading] = useState(false);
-  const [baseUrl, setBaseUrl] = useState("");
+  const baseUrl = typeof window === "undefined" ? "" : window.location.origin;
 
   const handleDeleteMessage = (messageId: string) => {
     setMessages((prevMessages) =>
@@ -30,24 +27,14 @@ const Page = () => {
 
   const { data: session, status } = useSession();
 
-  const form = useForm({
-    resolver: zodResolver(acceptMessageSchema),
-    defaultValues: {
-      acceptMessages: false,
-    },
-  });
-
-  const { watch, setValue } = form;
-
-  const acceptMessages = watch("acceptMessages");
-
+  const [acceptMessages, setAcceptMessages] = useState(false);
   const fetchAcceptMessage = useCallback(async () => {
     setIsSwitchLoading(true);
 
     try {
       const response = await axios.get<ApiResponse>("/api/accept-messages");
 
-      setValue("acceptMessages", response.data.isAcceptingMessages ?? false);
+      setAcceptMessages(response.data.isAcceptingMessages ?? false);
     } catch (error) {
       const axiosError = error as AxiosError<ApiResponse>;
 
@@ -61,7 +48,7 @@ const Page = () => {
     } finally {
       setIsSwitchLoading(false);
     }
-  }, [setValue]);
+  }, []);
 
   const fetchMessages = useCallback(async (refresh: boolean = false) => {
     setIsLoading(true);
@@ -92,15 +79,14 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
-    setBaseUrl(window.location.origin);
-  }, []);
+    if (!session?.user._id) return;
 
-  useEffect(() => {
-    if (!session?.user) return;
-
-    fetchMessages();
-    fetchAcceptMessage();
-  }, [session, fetchMessages, fetchAcceptMessage]);
+    const frame = requestAnimationFrame(() => {
+      void fetchMessages();
+      void fetchAcceptMessage();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [session?.user._id, fetchMessages, fetchAcceptMessage]);
 
   const handleSwitchChange = async (checked: boolean) => {
     setIsSwitchLoading(true);
@@ -110,7 +96,7 @@ const Page = () => {
         acceptMessages: checked,
       });
 
-      setValue("acceptMessages", checked);
+      setAcceptMessages(checked);
 
       toast.add({
         title: response.data.message,

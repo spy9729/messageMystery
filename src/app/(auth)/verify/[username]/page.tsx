@@ -8,15 +8,10 @@ import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios, { AxiosError } from "axios";
 import { ApiResponse } from "@/types/ApiResponse";
-import {
-  Field,
-  FieldLabel,
-  FieldDescription,
-  FieldError,
-} from "@/components/ui/field";
+import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import Link from "next/link";
 
 const VerifyAccount = () => {
   const router = useRouter();
@@ -24,6 +19,7 @@ const VerifyAccount = () => {
 
   // Zod implementation
   const form = useForm<z.infer<typeof verifySchema>>({
+    defaultValues: { code: "" },
     resolver: zodResolver(verifySchema),
   });
 
@@ -39,13 +35,12 @@ const VerifyAccount = () => {
         description: response.data.message,
       });
 
-      router.replace("sign-in");
+      router.replace("/sign-in");
     } catch (error) {
-      console.error("Error in sign up of user", error);
       const axiosError = error as AxiosError<ApiResponse>;
 
       toast.add({
-        title: "Signup Failed",
+        title: "Verification failed",
         description:
           axiosError.response?.data.message ?? "Something went wrong",
         type: "error",
@@ -60,7 +55,7 @@ const VerifyAccount = () => {
           <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-6">
             Verify Your Account
           </h1>
-          <p className="mb-4">Enter the verificvation code sent to the email</p>
+          <p className="mb-4">Enter the six-digit code we emailed you.</p>
         </div>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {/* Username */}
@@ -74,6 +69,9 @@ const VerifyAccount = () => {
                 <Input
                   {...field}
                   id={field.name}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  maxLength={6}
                   placeholder="Enter your code"
                   aria-invalid={fieldState.invalid}
                 />
@@ -86,10 +84,17 @@ const VerifyAccount = () => {
           />
 
           {/* Submit Button */}
-          <Button type="submit" className="w-full">
+          <Button
+            disabled={form.formState.isSubmitting}
+            type="submit"
+            className="w-full"
+          >
             Submit
           </Button>
         </form>
+        <Link className="block underline" href="/sign-up">
+          Sign up again for a new code
+        </Link>
       </div>
     </div>
   );

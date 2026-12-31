@@ -3,7 +3,7 @@
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { User } from "next-auth";
-import { Button } from "@react-email/components";
+import { Button } from "@/components/ui/button";
 
 const Navbar = () => {
   const { data: session } = useSession();
@@ -27,7 +27,7 @@ const Navbar = () => {
             </span>
 
             <Button
-              onClick={() => signOut()}
+              onClick={() => signOut({ callbackUrl: "/" })}
               className="px-5 py-2 text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors cursor-pointer"
             >
               Logout

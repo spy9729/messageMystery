@@ -33,10 +33,15 @@ const Page = () => {
         password: data.password,
       });
 
-      if (result?.error) {
+      if (!result?.ok || result.error) {
         toast.add({
           title: "Login Failed",
-          description: "Incorrect username or password",
+          description:
+            result?.error === "AccessDenied"
+              ? "Verify your email first. Retry signup if you need a new code."
+              : result?.error === "CredentialsSignin"
+                ? "Incorrect username or password"
+                : "Sign-in unavailable. Try again.",
           type: "error",
         });
         return;
@@ -61,7 +66,7 @@ const Page = () => {
       <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md">
         <div className="text-center">
           <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-6">
-            Join Mystery Message
+            Sign in to Mystery Message
           </h1>
           <p className="mb-4">Sign in to start your anonymous adventure</p>
         </div>
@@ -116,7 +121,11 @@ const Page = () => {
           />
 
           {/* Submit Button */}
-          <Button type="submit" className="w-full">
+          <Button
+            disabled={form.formState.isSubmitting}
+            type="submit"
+            className="w-full"
+          >
             Sign In
           </Button>
         </form>
@@ -124,7 +133,7 @@ const Page = () => {
           <p>
             Not a member?{" "}
             <Link href="/sign-up" className="text-blue-600 hover:text-blue-800">
-              Sign in
+              Sign up
             </Link>
           </p>
         </div>

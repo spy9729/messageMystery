@@ -1,93 +1,42 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/options";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/models/User.model";
-import { User } from "next-auth";
-
-export async function POST(request: Request) {
-  await dbConnect();
-
-  const session = await getServerSession(authOptions);
-  const user: User = session?.user as User;
-
-  if (!session || !user) {
-    return Response.json(
-      { success: false, message: "Not autheticated" },
-      { status: 401 },
-    );
-  }
-
-  const userId = user._id;
-  const { acceptMessages } = await request.json();
-
-  try {
-    const updatedUser = await UserModel.findByIdAndUpdate(
-      userId,
-      {
-        isAcceptingMsg: acceptMessages,
-      },
-      { new: true },
-    );
-
-    if (!updatedUser) {
-      return Response.json(
-        { success: false, message: "Error toggling accept-messages" },
-        { status: 401 },
+import { fail, handle } from "@/lib/api";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../auth/[...nextauth]/options";
+import { acceptMessageSchema } from "@/schemas/acceptMessageSchema";
+function settings(req?: Request) {
+  return handle(async () => {
+    const _id = (await getServerSession(authOptions))?.user?._id;
+    if (!_id) return fail("Sign in required", 401);
+    let value: boolean | undefined;
+    if (req) {
+      const input = acceptMessageSchema.safeParse(
+        await req.json().catch(() => null),
       );
+      if (!input.success)
+        return fail("Expected a boolean acceptMessages value");
+      value = input.data.acceptMessages;
     }
-    return Response.json(
-      {
-        success: true,
-        message: "Message acceptance status updated succesfully",
-        updatedUser,
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.error("Error toggling accept-messages", error);
-    return Response.json(
-      { success: false, message: "Error toggling accept-messages" },
-      { status: 500 },
-    );
-  }
+    await dbConnect();
+    const user =
+      value === undefined
+        ? await UserModel.findById(_id, "isAcceptingMsg")
+        : await UserModel.findByIdAndUpdate(
+            _id,
+            { isAcceptingMsg: value },
+            { returnDocument: "after", projection: { isAcceptingMsg: 1 } },
+          );
+    if (!user) return fail("Account not found", 404);
+    return Response.json({
+      success: true,
+      isAcceptingMessages: user.isAcceptingMsg,
+      message: value === undefined ? "Settings loaded" : "Settings saved",
+    });
+  });
 }
-
-export async function GET(request: Request) {
-  await dbConnect();
-
-  const session = await getServerSession(authOptions);
-  const user: User = session?.user as User;
-
-  if (!session || !user) {
-    return Response.json(
-      { success: false, message: "Not autheticated" },
-      { status: 401 },
-    );
-  }
-
-  const userId = user._id;
-  try {
-    const foundUser = await UserModel.findById(userId);
-
-    if (!foundUser) {
-      return Response.json(
-        { success: false, message: "User not found" },
-        { status: 404 },
-      );
-    }
-
-    return Response.json(
-      { success: true, isAcceptingMsg: foundUser.isAcceptingMsg },
-      { status: 404 },
-    );
-  } catch (error) {
-    console.error("Error getting user message acceptance status", error);
-    return Response.json(
-      {
-        success: false,
-        message: "Error getting user message acceptance status",
-      },
-      { status: 500 },
-    );
-  }
+export function GET() {
+  return settings();
+}
+export function POST(req: Request) {
+  return settings(req);
 }

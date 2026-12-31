@@ -7,7 +7,7 @@ export interface Message extends Document {
 
 const MessageSchema: Schema<Message> = new Schema({
   content: { type: String, required: true },
-  createdAt: { type: Date, required: true, default: Date.now() },
+  createdAt: { type: Date, required: true, default: Date.now },
 });
 
 export interface User extends Document {
@@ -40,11 +40,11 @@ const UserSchema: Schema<User> = new Schema({
   },
   verifyCode: {
     type: String,
-    required: [true, "Verify Code is required"],
+    select: false,
   },
   verifyCodeExpiry: {
     type: Date,
-    required: [true, "Verify Code Expiry is required"],
+    select: false,
   },
   isVerified: {
     type: Boolean,
