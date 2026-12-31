@@ -22,19 +22,19 @@ const messages = [
 
 const Page = () => {
   return (
-    <main className="flex min-h-[85vh] flex-col items-center justify-center px-6 py-16">
+    <main className="home flex flex-1 flex-col items-center justify-center gap-[clamp(1rem,3dvh,2.5rem)] px-4 py-4 text-center">
       {/* Hero Section */}
-      <section className="mb-12 max-w-3xl space-y-5 text-center">
-        <span className="inline-block rounded-full border bg-muted px-4 py-1.5 text-sm text-muted-foreground">
+      <section className="max-w-3xl space-y-[clamp(.625rem,2dvh,1.25rem)]">
+        <span className="hidden min-[400px]:inline-block rounded-full border bg-muted px-4 py-1.5 text-sm text-muted-foreground">
           Express freely. Stay anonymous.
         </span>
 
-        <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-6xl">
+        <h1 className="text-[clamp(2rem,min(7vw,7dvh),3.75rem)] font-bold leading-tight tracking-tight text-balance">
           Your inbox for{" "}
           <span className="text-primary">anonymous conversations</span>
         </h1>
 
-        <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+        <p className="mx-auto max-w-xl text-sm text-muted-foreground md:text-base">
           Share your link. Friends can send you a message without sharing their name.
         </p>
         <Link href="/sign-up" className="action">Create my inbox</Link>
@@ -51,16 +51,16 @@ const Page = () => {
         opts={{
           loop: true,
         }}
-        className="w-full max-w-[min(260px,65vw)] sm:max-w-md"
+        className="w-[min(28rem,calc(100vw-6.5rem))] text-left"
       >
         <CarouselContent>
           {messages.map((message, index) => (
             <CarouselItem key={index}>
               <div className="p-2">
-                <Card className="rounded-2xl border bg-card shadow-lg">
-                  <CardContent className="flex min-h-52 flex-col justify-center gap-4 p-6">
+                <Card className="rounded-2xl border bg-card py-0 shadow-md">
+                  <CardContent className="flex min-h-40 flex-col justify-center gap-3 p-4 sm:p-5">
                     <div className="flex items-center gap-3">
-                      <div className="rounded-full bg-primary/10 p-3">
+                      <div className="rounded-full bg-primary/10 p-2">
                         <MessageSquare className="size-5 text-primary" />
                       </div>
 
@@ -72,7 +72,7 @@ const Page = () => {
                       </div>
                     </div>
 
-                    <p className="text-lg leading-relaxed">{message}</p>
+                    <p className="text-base leading-snug sm:text-lg">{message}</p>
                   </CardContent>
                 </Card>
               </div>
@@ -84,7 +84,7 @@ const Page = () => {
         <CarouselNext />
       </Carousel>
 
-      <p className="mt-8 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground max-[480px]:hidden">
         Real thoughts. Hidden identities. Meaningful connections.
       </p>
     </main>
