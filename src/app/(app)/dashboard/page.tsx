@@ -179,7 +179,6 @@ const Page = () => {
         </p>
       </div>
 
-      {/* Profile Link */}
       <div className="rounded-xl border bg-card p-5 shadow-sm md:p-6">
         <h2 className="text-lg font-semibold">Your unique link</h2>
 
@@ -198,7 +197,7 @@ const Page = () => {
           <Button
             onClick={copyToClipboard}
             disabled={!profileUrl}
-            className="gap-2"
+            className="gap-2 py-6"
           >
             <Copy className="h-4 w-4" />
             Copy Link
